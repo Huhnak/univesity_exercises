@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Список пользователей{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-start flex-wrap gap-3">
+  <div>
+    <h1>Пользователи</h1>
+    <p>Всего записей: {{ users|length }}</p>
+  </div>
+</div>
+
+<div class="card">
+  {% if users %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="table-num">№</th>
+          <th>ФИО</th>
+          <th>Роль</th>
+          <th style="width:220px;">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td class="table-num">{{ loop.index }}</td>
+          <td>
+            <div class="user-name-cell">
+              <div class="user-avatar">{{ user.first_name[0] | upper }}</div>
+              <div>
+                <div style="font-weight:500;">{{ user.full_name }}</div>
+                <div style="color:var(--muted);font-size:.78rem;font-family:'JetBrains Mono',monospace;">
+                  @{{ user.login }}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>
+            {% if user.role %}
+              <span class="role-badge">{{ user.role.name }}</span>
+            {% else %}
+              <span class="role-badge empty">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              {% if current_user %}
+              <a href="{{ url_for('user_view', user_id=user.id) }}"
+                 class="btn btn-outline-secondary btn-sm">Просмотр</a>
+              
+                {% if current_user.role.id in [1,2] %}
+                  <a href="{{ url_for('user_edit', user_id=user.id) }}"
+                    class="btn btn-outline-primary btn-sm">Ред.</a>
+                {% endif %}
+                {% if current_user.role.id in [1] %}
+                  <button type="button" class="btn btn-outline-danger btn-sm"
+                    onclick="confirmDelete('{{ user.id }}', '{{ user.full_name }}')">
+                    Удалить
+                  </button>
+                {% endif %}
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if current_user and current_user.role.id in [1,2] %}
+  <a href="{{ url_for('user_create') }}" class="btn btn-primary">+ Создать пользователя</a>
+  {% endif %}
+  {% else %}
+  
+  <div class="text-center py-5" style="color:var(--muted);">
+    <p style="font-size:2rem;">👤</p>
+    <p>Пользователей пока нет.</p>
+    {% if current_user and current_user.role.id in [1,2] %}
+    <a href="{{ url_for('user_create') }}" class="btn btn-primary btn-sm">Создать первого</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

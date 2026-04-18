@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% set hide_navbar = True %}
+{% block title %}Вход в систему{% endblock %}
+
+{% block flash %}{% endblock %}
+
+{% block content %}
+<div class="login-wrapper" style="margin-top:-2.5rem;">
+  <div class="login-card">
+    <div class="login-logo">user<span>mgr</span></div>
+    <div class="login-subtitle">Войдите в систему управления учётными записями</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mb-3" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card">
+      <div class="card-body" style="padding: 2rem;">
+        <form method="POST" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="login">Логин</label>
+            <input type="text" class="form-control" id="login" name="login"
+                   placeholder="Введите логин" autocomplete="username" autofocus>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="password">Пароль</label>
+            <input type="password" class="form-control" id="password" name="password"
+                   placeholder="Введите пароль" autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Войти</button>
+        </form>
+        <div class="mt-3 text-center">
+          <a href="{{ url_for('index') }}" style="color:var(--muted); font-size:0.8rem;">← Назад</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

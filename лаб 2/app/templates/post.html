@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <h1>{{ post.title }}</h1>
+    <span>{{ post.author }}, {{ post.date.strftime('%d %B %Y') }}</span>
+    <img class="card-img-top " src="{{ url_for('static', filename='images/' + post.image_id) }}" alt="Card image cap">
+    <div class="text-block">
+        {{ post.text }}
+    </div>
+    <h3>Оставьте комментарий</h3>
+    <div class="d-flex">
+        <textarea class="form-control"></textarea>
+        <button class="btn-primary mt-3 mb-3 ms-4">Отправить</button>
+    </div>
+    {% for c in post.comments %}
+    <div class="d-flex">
+        <div class="flex-grow-1 ms-3">
+            <h5>{{ c.author }}</h5>
+            <p>{{ c.text }}</p>
+
+            {% for r in c.replies %}
+                <div class="d-flex mt-4">
+                    <div class="flex-grow-1 ms-3">
+                        <h5>{{ r.author }}</h5>
+                        <p>{{ r.text }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+</body>
+
+</html>
+
+{% endblock %}

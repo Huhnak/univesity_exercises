@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <h1>Phone number validator</h1>
+    <form method="post" action="/phone-number">
+        <div class="mb-3">
+            <label for="phone">Phone Number:</label>
+            <input type="tel" id="phone" name="phone" class="form-control-sm {{ 'is-invalid' if isInvalid else '' }}"
+            required>
+            <div class="invalid-feedback">
+                {{ error }}
+            </div>
+        </div>
+            <input class="btn-primary" type="submit" value="Submit">
+        <br><br>
+    </form>
+    {% if isSuccess  %}
+    <div>
+        Correct phone number: {{ phone }}
+    </div>
+    {% endif %}
+
+
+</body>
+
+
+{% endblock %}

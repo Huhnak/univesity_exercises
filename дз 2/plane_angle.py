@@ -1,0 +1,25 @@
+import math
+
+class Point:
+    def __init__(self, x, y, z):
+        self.x, self.y, self.z = x, y, z
+    def __sub__(self, no):
+        return Point(self.x - no.x, self.y - no.y, self.z - no.z)
+    def dot(self, no):
+        return self.x * no.x + self.y * no.y + self.z * no.z
+    def cross(self, no):
+        return Point(self.y * no.z - self.z * no.y, self.z * no.x - self.x * no.z, self.x * no.y - self.y * no.x)
+    def absolute(self):
+        return math.sqrt(self.x ** 2 + self.y ** 2 + self.z ** 2)
+
+def plane_angle(a, b, c, d):
+    ab, bc, cd = b - a, c - b, d - c
+    x, y = ab.cross(bc), bc.cross(cd)
+    cos_phi = x.dot(y) / (x.absolute() * y.absolute())
+    return math.degrees(math.acos(cos_phi))
+if __name__ == '__main__':
+    A = Point(float(input()), float(input()), float(input()))
+    B = Point(float(input()), float(input()), float(input()))
+    C = Point(float(input()), float(input()), float(input()))
+    D = Point(float(input()), float(input()), float(input()))
+    print(plane_angle(A, B, C, D))

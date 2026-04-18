@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Просмотр пользователя{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Просмотр пользователя</h1>
+  <p>Детальная информация об учётной записи</p>
+</div>
+
+<div class="form-card">
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table view-table mb-0">
+        <tbody>
+          <tr>
+            <th>ID</th>
+            <td>
+              <span style="font-family:'JetBrains Mono',monospace;color:var(--muted);">
+                #{{ user.id }}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <th>Логин</th>
+            <td>
+              <span style="font-family:'JetBrains Mono',monospace;color:var(--accent);">
+                @{{ user.login }}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <th>Фамилия</th>
+            {# Атрибут модели — может быть None #}
+            <td>{{ user.last_name or '<span style="color:var(--muted)">—</span>' | safe }}</td>
+          </tr>
+          <tr>
+            <th>Имя</th>
+            <td>{{ user.first_name }}</td>
+          </tr>
+          <tr>
+            <th>Отчество</th>
+            <td>{{ user.middle_name or '<span style="color:var(--muted)">—</span>' | safe }}</td>
+          </tr>
+          <tr>
+            <th>Роль</th>
+            <td>
+              {# Связанный объект Role через отношение #}
+              {% if user.role %}
+                <span class="role-badge">{{ user.role.name }}</span>
+                {% if user.role.description %}
+                  <span style="color:var(--muted);font-size:.78rem;margin-left:.5rem;">
+                    — {{ user.role.description }}
+                  </span>
+                {% endif %}
+              {% else %}
+                <span class="role-badge empty">Нет роли</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <th>Дата создания</th>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--muted);">
+              {# Поле DateTime из модели — форматируем через фильтр Jinja2 #}
+              {{ user.created_at.strftime('%d.%m.%Y %H:%M:%S') }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-3 d-flex gap-2">
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm">← Назад</a>
+    {% if current_user %}
+    <a href="{{ url_for('user_edit', user_id=user.id) }}"
+       class="btn btn-outline-primary btn-sm">Редактировать</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
