@@ -36,7 +36,7 @@
 {% set err = errors.get('role_id', []) %}
 <div class="mb-3">
   <label class="form-label" for="role_id">Роль</label>
-  <select class="form-select{% if err %} is-invalid{% endif %}" id="role_id" name="role_id">
+  <select class="form-select{% if err %} is-invalid{% endif %}" id="role_id" name="role_id" {{ 'disabled' if role_id not in (1,2) else ''  }}>
     <option value="">— Без роли —</option>
     {% for role in roles %}
     {# Сравниваем id объекта Role со значением из формы #}
@@ -59,7 +59,7 @@
   <h1>{{ 'Создание' if mode == 'create' else 'Редактирование' }} пользователя</h1>
   <p>
     {{ 'Заполните данные для новой учётной записи.' if mode == 'create'
-       else 'Обновите данные учётной записи <strong>' ~ user.login ~ '</strong>.' | safe }}
+       else 'Обновите данные учётной записи ' ~ user.login | safe }}
   </p>
 </div>
 
@@ -68,7 +68,6 @@
     <div class="card-body" style="padding:2rem;">
       <form method="POST" novalidate>
 
-        {# ── Блок «Учётные данные» — только при создании ── #}
         {% if mode == 'create' %}
         <div style="border-bottom:1px solid var(--border);margin-bottom:1.5rem;padding-bottom:1.5rem;">
           <p style="font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:1rem;">
@@ -84,7 +83,6 @@
         </div>
         {% endif %}
 
-        {# ── Блок «Личные данные» — одинаков для create и edit ── #}
         <div>
           {% if mode == 'edit' %}
           <p style="font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:1rem;">

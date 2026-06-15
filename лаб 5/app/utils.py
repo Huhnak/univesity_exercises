@@ -3,7 +3,7 @@ from functools import wraps
 
 from flask import flash, redirect, session, url_for
 
-from registies.UserRegistry import get_current_user
+from registries.UserRegistry import get_current_user
 
 
 def login_required(f):
@@ -23,7 +23,7 @@ def role_required(roles:list[int]=None):
             if get_current_user() is None:
                 flash('Для доступа к этой странице необходимо войти.', 'warning')
                 return redirect(url_for('login'))
-            if roles and get_current_user().role.id not in roles:
+            elif roles and get_current_user().role_id not in roles:
                 flash('У вас нет прав для доступа к этой странице.', 'warning')
                 return redirect(url_for('index'))
             return f(*args, **kwargs)

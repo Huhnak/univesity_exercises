@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% block title %}Каталог книг – Электронная библиотека{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0"><i class="bi bi-journals me-2"></i>Каталог книг</h2>
+</div>
+
+{# ══════════════════════════ SEARCH FORM ══════════════════════════ #}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
+    <span><i class="bi bi-search me-2"></i>Поиск книг</span>
+    <button class="btn btn-sm btn-outline-light"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#searchPanel"
+            aria-expanded="{{ 'true' if has_filters else 'false' }}">
+      <i class="bi bi-sliders me-1"></i>Фильтры
+      {% if has_filters %}<span class="badge bg-warning text-dark ms-1">вкл</span>{% endif %}
+    </button>
+  </div>
+
+  <div class="collapse {{ 'show' if has_filters else '' }}" id="searchPanel">
+    <form method="GET" action="{{ url_for('index') }}" class="card-body pb-3">
+
+      {# Row 1: title + author #}
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Название</label>
+          <input type="text" class="form-control" name="title"
+                 value="{{ filters.title }}"
+                 placeholder="Частичное совпадение…">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Автор</label>
+          <input type="text" class="form-control" name="author"
+                 value="{{ filters.author }}"
+                 placeholder="Частичное совпадение…">
+        </div>
+      </div>
+
+      {# Row 2: genre multiselect + year multiselect #}
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Жанры</label>
+          <select class="form-select" name="genres" multiple size="5">
+            {% for g in all_genres %}
+              <option value="{{ g.id }}"
+                {% if g.id in filters.genres %}selected{% endif %}>
+                {{ g.name }}
+              </option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Ctrl (⌘) — несколько жанров</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Год издания</label>
+          <select class="form-select" name="years" multiple size="5">
+            {% for y in all_years %}
+              <option value="{{ y }}"
+                {% if y in filters.years %}selected{% endif %}>
+                {{ y }}
+              </option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Ctrl (⌘) — несколько лет</div>
+        </div>
+      </div>
+
+      {# Row 3: pages range #}
+      <div class="row g-3 mb-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Объём от (стр.)</label>
+          <input type="number" class="form-control" name="pages_from"
+                 min="1" value="{{ filters.pages_from }}" placeholder="—">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Объём до (стр.)</label>
+          <input type="number" class="form-control" name="pages_to"
+                 min="1" value="{{ filters.pages_to }}" placeholder="—">
+        </div>
+        <div class="col-md-6 d-flex gap-2 justify-content-end">
+          {% if has_filters %}
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">
+              <i class="bi bi-x-circle me-1"></i>Сбросить
+            </a>
+          {% endif %}
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-search me-1"></i>Найти
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+{# ══════════════════════════ END SEARCH FORM ══════════════════════ #}
+
+
+{# ── results summary ── #}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <span class="text-muted small">
+    {% if has_filters %}
+      Найдено: <strong>{{ books.total }}</strong>
+      {% if books.total != 1 %}книг{% else %}книга{% endif %}
+    {% else %}
+      Всего книг: <strong>{{ books.total }}</strong>
+    {% endif %}
+  </span>
+  {% if current_user.is_authenticated and current_user.is_admin %}
+    <a href="{{ url_for('book_new') }}" class="btn btn-success btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>Добавить книгу
+    </a>
+  {% endif %}
+</div>
+
+
+{% if books.items %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th style="width:70px"></th>
+          <th>Название / Автор</th>
+          <th>Жанры</th>
+          <th class="text-center">Год</th>
+          <th class="text-center">Стр.</th>
+          <th class="text-center">Оценка</th>
+          <th class="text-center">Рецензий</th>
+          <th class="text-center">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books.items %}
+        <tr>
+          <td class="ps-3">
+            {% if book.cover %}
+              <img src="{{ url_for('cover_file', filename=book.cover.filename) }}"
+                   class="cover-thumb shadow-sm" alt="Обложка">
+            {% else %}
+              <div class="cover-thumb bg-secondary d-flex align-items-center
+                          justify-content-center text-white rounded">
+                <i class="bi bi-book"></i>
+              </div>
+            {% endif %}
+          </td>
+
+          <td>
+            <a href="{{ url_for('book_view', book_id=book.id) }}"
+               class="fw-semibold text-decoration-none text-dark">{{ book.title }}</a>
+            <div class="text-muted small">{{ book.author }}</div>
+          </td>
+
+          <td>
+            {% for g in book.genres %}
+              <span class="badge bg-info text-dark me-1">{{ g.name }}</span>
+            {% endfor %}
+          </td>
+
+          <td class="text-center">{{ book.year }}</td>
+          <td class="text-center text-muted small">{{ book.pages }}</td>
+
+          <td class="text-center">
+            {% if book.avg_rating is not none %}
+              <span class="badge bg-warning text-dark rating-badge fs-6">
+                ★ {{ book.avg_rating }}
+              </span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+
+          <td class="text-center">
+            <span class="badge bg-secondary">{{ book.review_count }}</span>
+          </td>
+
+          <td class="text-center" style="white-space:nowrap">
+            <a href="{{ url_for('book_view', book_id=book.id) }}"
+               class="btn btn-sm btn-outline-primary me-1" title="Просмотр">
+              <i class="bi bi-eye"></i>
+            </a>
+
+            {% if current_user.is_authenticated and
+                  (current_user.is_admin or current_user.is_moderator) %}
+              <a href="{{ url_for('book_edit', book_id=book.id) }}"
+                 class="btn btn-sm btn-outline-secondary me-1" title="Редактировать">
+                <i class="bi bi-pencil"></i>
+              </a>
+            {% endif %}
+
+            {% if current_user.is_authenticated and current_user.is_admin %}
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                      data-bs-toggle="modal"
+                      data-bs-target="#deleteModal"
+                      data-book-id="{{ book.id }}"
+                      data-book-title="{{ book.title }}"
+                      title="Удалить">
+                <i class="bi bi-trash"></i>
+              </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ── Pagination — preserve all filter params ── #}
+{% if books.pages > 1 %}
+  {# build a base query string without "page" #}
+  {% set qs_parts = [] %}
+  {% if filters.title      %}{% set _ = qs_parts.append('title='      ~ filters.title|urlencode) %}{% endif %}
+  {% if filters.author     %}{% set _ = qs_parts.append('author='     ~ filters.author|urlencode) %}{% endif %}
+  {% if filters.pages_from %}{% set _ = qs_parts.append('pages_from=' ~ filters.pages_from) %}{% endif %}
+  {% if filters.pages_to   %}{% set _ = qs_parts.append('pages_to='   ~ filters.pages_to) %}{% endif %}
+  {% for gid in filters.genres %}{% set _ = qs_parts.append('genres=' ~ gid) %}{% endfor %}
+  {% for yr  in filters.years  %}{% set _ = qs_parts.append('years='  ~ yr)  %}{% endfor %}
+  {% set base_qs = qs_parts | join('&') %}
+
+  <nav class="mt-4" aria-label="Страницы">
+    <ul class="pagination justify-content-center flex-wrap">
+
+      <li class="page-item {% if not books.has_prev %}disabled{% endif %}">
+        <a class="page-link"
+           href="?{{ base_qs }}{% if base_qs %}&{% endif %}page={{ books.prev_num }}">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+
+      {% for p in books.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          <li class="page-item {% if p == books.page %}active{% endif %}">
+            <a class="page-link"
+               href="?{{ base_qs }}{% if base_qs %}&{% endif %}page={{ p }}">{{ p }}</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+
+      <li class="page-item {% if not books.has_next %}disabled{% endif %}">
+        <a class="page-link"
+           href="?{{ base_qs }}{% if base_qs %}&{% endif %}page={{ books.next_num }}">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+
+    </ul>
+  </nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info text-center py-5">
+  <i class="bi bi-search display-4 d-block mb-3"></i>
+  {% if has_filters %}
+    По вашему запросу книги не найдены.
+    <div class="mt-2">
+      <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-x-circle me-1"></i>Сбросить фильтры
+      </a>
+    </div>
+  {% else %}
+    В библиотеке пока нет книг.
+  {% endif %}
+</div>
+{% endif %}
+
+
+{# ══════════════════ DELETE MODAL ══════════════════ #}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-exclamation-triangle me-2"></i>Удаление книги
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Вы уверены, что хотите удалить книгу <strong id="deleteBookTitle"></strong>?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="bi bi-x me-1"></i>Нет
+        </button>
+        <form id="deleteForm" method="POST">
+          <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash me-1"></i>Да, удалить
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const deleteModal = document.getElementById('deleteModal');
+  deleteModal.addEventListener('show.bs.modal', function (e) {
+    const btn   = e.relatedTarget;
+    const id    = btn.getAttribute('data-book-id');
+    const title = btn.getAttribute('data-book-title');
+    document.getElementById('deleteBookTitle').textContent = '«' + title + '»';
+    document.getElementById('deleteForm').action = '/book/' + id + '/delete';
+  });
+</script>
+{% endblock %}

@@ -4,9 +4,10 @@ from functools import wraps
 
 from flask import (Flask, render_template, request, redirect,
                    url_for, flash, session)
+from models.VisitLog import VisitLog
 from models.Role import Role
 from models.User import User
-from registies.UserRegistry import get_current_user
+from registries.UserRegistry import get_current_user
 from utils import login_required, role_required
 from visits_journal.visits_journal import bp
 from extensions import db
@@ -20,8 +21,6 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
-
-
 
 @app.context_processor
 def inject_user():
@@ -61,6 +60,19 @@ def validate_password(value: str) -> list:
     return errors
 
 
+@app.before_request
+def before_request_func():
+    if request.endpoint == 'static':
+        return
+
+    user = get_current_user()
+    log = VisitLog(
+        path=request.path,
+        user_id=user.id if user else None
+    )
+    db.session.add(log)
+    db.session.commit()
+
 # ══════════════════════════════════════════════════════════════════════
 #  Routes — Authentication
 # ══════════════════════════════════════════════════════════════════════
@@ -98,11 +110,17 @@ def index():
 
 @app.route('/users/<int:user_id>')
 def user_view(user_id):
-    user = get_current_user()
+    user = User.query.get(user_id)
     if user is None:
         flash('Пользователь не найден.', 'danger')
         return redirect(url_for('index'))
     return render_template('user_view.html', user=user)
+
+
+@app.route('/profile')
+def profile_view():
+    user = get_current_user()
+    return user_view(user.id)
 
 
 @app.route('/users/create', methods=['GET', 'POST'])
@@ -167,13 +185,17 @@ def user_create():
 
 @app.route('/users/<int:user_id>/edit', methods=['GET', 'POST'])
 @login_required
-@role_required(roles=[1,2])
 def user_edit(user_id):
     user = db.session.get(User, user_id)
     if user is None:
         flash('Пользователь не найден.', 'danger')
         return redirect(url_for('index'))
-
+    
+    current_user = get_current_user()
+    if current_user.role_id not in (1,2) and current_user.id != user_id:
+        flash('У вас нет прав для редактирования этого пользователя.', 'danger')
+        return redirect(url_for('index'))
+    
     roles = Role.query.order_by(Role.name).all()
     field_errors = {}
 
@@ -214,7 +236,7 @@ def user_edit(user_id):
 
     return render_template('user_form.html', mode='edit', user=user,
                            roles=roles, form_data=form_data,
-                           field_errors=field_errors)
+                           field_errors=field_errors, role_id=user.role_id)
 
 
 @app.route('/users/<int:user_id>/delete', methods=['POST'])

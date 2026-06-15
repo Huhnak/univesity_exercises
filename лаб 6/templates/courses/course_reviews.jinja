@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% from 'pagination.html' import render_pagination %}
+
+{% block content %}
+<div class="title-area position-relative" style="background-image: url({{ course.bg_image.url }});">
+    <div class="h-100 w-100 py-5 d-flex text-center position-absolute" style="background-color: rgba(0, 0, 0, 0.65);">
+        <div class="m-auto">
+            <h1 class="title mb-3 font-weight-bold">{{ course.name }}</h1>
+            <p class="mb-3 mx-auto">
+                {{ course.category.name }} | <span>★</span> <span>{{ "%.2f" | format(course.rating) }}</span>
+            </p>
+            <div class="container">
+                <p class="description w-75 mb-5 mx-auto">
+                    {{ course.short_desc }}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-5">
+    <form method="get" class="mb-4">
+        <div class="d-flex gap-2">
+            <select name="sort" class="form-select w-auto">
+                <option value="new" {% if sort=='new' %}selected{% endif %}>
+                    Сначала новые
+                </option>
+                <option value="positive" {% if sort=='positive' %}selected{% endif %}>
+                    Сначала положительные
+                </option>
+                <option value="negative" {% if sort=='negative' %}selected{% endif %}>
+                    Сначала отрицательные
+                </option>
+            </select>
+
+            <button type="submit" class="btn btn-primary">
+                Применить
+            </button>
+        </div>
+    </form>
+
+    <section class="program mb-5">
+        {% if current_user.is_authenticated %}
+
+        {% if user_review %}
+        <div class="mt-5">
+            <h4>Ваш отзыв</h4>
+            <p>{{ user_review.text }}</p>
+            <p>Оценка: {{ user_review.rating }}/5</p>
+        </div>
+        {% else %}
+        <div class="mt-5">
+            <h4>Оставить отзыв</h4>
+
+            <form method="post" action="{{ url_for('courses.create_review', course_id=course.id) }}">
+                <div class="mb-3">
+                    <label class="form-label">Оценка</label>
+                    <select name="rating" class="form-select">
+                        <option value="5" selected>Отлично</option>
+                        <option value="4">Хорошо</option>
+                        <option value="3">Удовлетворительно</option>
+                        <option value="2">Неудовлетворительно</option>
+                        <option value="1">Плохо</option>
+                        <option value="0">Ужасно</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Текст отзыва</label>
+                    <textarea name="text" class="form-control" required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Отправить
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <p class="mt-5">Войдите, чтобы оставить отзыв</p>
+        {% endif %}
+        <div class="reviews-section mt-4">
+            {% for review in reviews %}
+            <div class="card shadow-sm border-0 rounded-4 mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="mb-1 fw-semibold">
+                                {{ review.user.first_name }} {{ review.user.last_name }}
+                            </h5>
+                            <small class="text-muted">
+                                {{ review.created_at.strftime('%d.%m.%Y %H:%M') }}
+                            </small>
+                        </div>
+
+                        <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill">
+                            ⭐ {{ review.rating }}/5
+                        </span>
+                    </div>
+
+                    <p class="mb-0 text-secondary" style="line-height: 1.6;">
+                        {{ review.text }}
+                    </p>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-light border rounded-4 text-center">
+                Пока нет отзывов.
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+<div class="mb-5">
+    {{ render_pagination(pagination, request.endpoint, params={'sort': sort, 'course_id': course.id}) }}
+</div>
+
+{% endblock %}

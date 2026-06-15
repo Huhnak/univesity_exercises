@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% from 'book/macros.html' import book_fields %}
+
+{% block title %}{{ 'Редактировать книгу' if is_edit else 'Добавить книгу' }} – Электронная библиотека{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Каталог</a></li>
+        {% if is_edit %}
+          <li class="breadcrumb-item">
+            <a href="{{ url_for('book_view', book_id=book.id) }}">{{ book.title }}</a>
+          </li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ 'Редактировать' if is_edit else 'Добавить книгу' }}</li>
+      </ol>
+    </nav>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-dark text-white">
+        <h4 class="mb-0">
+          <i class="bi bi-{{ 'pencil-square' if is_edit else 'plus-circle' }} me-2"></i>
+          {{ 'Редактирование книги' if is_edit else 'Добавление новой книги' }}
+        </h4>
+      </div>
+
+      <div class="card-body p-4">
+        <form method="POST"
+              {% if not is_edit %}enctype="multipart/form-data"{% endif %}>
+
+          {{ book_fields(genres, is_edit, form_data, selected_genres, book) }}
+
+          <hr>
+          <div class="d-flex gap-2 justify-content-end">
+            <a href="{{ url_for('book_view', book_id=book.id) if is_edit else url_for('index') }}"
+               class="btn btn-outline-secondary">
+              <i class="bi bi-x-lg me-1"></i>Отмена
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-floppy me-1"></i>Сохранить
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Initialize EasyMDE for the description field
+  const easyMDE = new EasyMDE({
+    element: document.getElementById('description'),
+    spellChecker: false,
+    autosave: { enabled: false },
+    toolbar: [
+      'bold', 'italic', 'heading', '|',
+      'quote', 'unordered-list', 'ordered-list', '|',
+      'link', 'code', '|',
+      'preview', 'side-by-side', 'fullscreen', '|',
+      'guide'
+    ],
+    placeholder: 'Введите описание книги с поддержкой Markdown…',
+  });
+</script>
+{% endblock %}

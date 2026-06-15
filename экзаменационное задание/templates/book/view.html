@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% block title %}{{ book.title }} – Электронная библиотека{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Каталог</a></li>
+    <li class="breadcrumb-item active">{{ book.title }}</li>
+  </ol>
+</nav>
+
+<!-- ──────────────────── Book info card ──────────────────── -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="row g-4">
+
+      <!-- Cover -->
+      <div class="col-md-3 text-center">
+        {% if book.cover %}
+          <img src="{{ url_for('cover_file', filename=book.cover.filename) }}"
+               class="cover-main img-fluid shadow rounded" alt="Обложка «{{ book.title }}»">
+        {% else %}
+          <div class="cover-main bg-secondary d-flex align-items-center justify-content-center text-white rounded mx-auto"
+               style="width:180px;height:260px;">
+            <i class="bi bi-book display-3"></i>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Details -->
+      <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <h2 class="mb-1">{{ book.title }}</h2>
+          <div class="d-flex gap-2">
+            {% if current_user.is_authenticated and (current_user.is_admin or current_user.is_moderator) %}
+              <a href="{{ url_for('book_edit', book_id=book.id) }}"
+                 class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-pencil me-1"></i>Редактировать
+              </a>
+            {% endif %}
+            {% if current_user.is_authenticated and current_user.is_admin %}
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                      data-bs-toggle="modal" data-bs-target="#deleteModal">
+                <i class="bi bi-trash me-1"></i>Удалить
+              </button>
+            {% endif %}
+          </div>
+        </div>
+
+        <p class="text-muted mb-2">{{ book.author }}</p>
+
+        <div class="mb-3">
+          {% for g in book.genres %}
+            <span class="badge bg-info text-dark me-1">{{ g.name }}</span>
+          {% endfor %}
+        </div>
+
+        <table class="table table-sm table-borderless w-auto mb-3">
+          <tr><td class="text-muted pe-3">Издательство</td><td><strong>{{ book.publisher }}</strong></td></tr>
+          <tr><td class="text-muted pe-3">Год издания</td><td><strong>{{ book.year }}</strong></td></tr>
+          <tr><td class="text-muted pe-3">Объём</td><td><strong>{{ book.pages }} стр.</strong></td></tr>
+          <tr>
+            <td class="text-muted pe-3">Средняя оценка</td>
+            <td>
+              {% if book.avg_rating is not none %}
+                <span class="badge bg-warning text-dark fs-6">★ {{ book.avg_rating }}</span>
+                <span class="text-muted small">({{ book.review_count }} рец.)</span>
+              {% else %}
+                <span class="text-muted">Нет оценок</span>
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+
+        <h6 class="fw-semibold">Описание</h6>
+        <div class="book-description">
+          {{ book.description | md2html | safe }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ──────────────────── Reviews section ──────────────────── -->
+<h4 class="mb-3"><i class="bi bi-chat-square-text me-2"></i>Рецензии</h4>
+
+
+<!-- Write a review button / own review -->
+{% if current_user.is_authenticated %}
+  {% if user_review %}
+    <div class="alert alert-info d-flex align-items-center">
+      <i class="bi bi-info-circle me-2"></i>
+      Вы уже оставили рецензию на эту книгу
+    </div>
+  {% else %}
+    <div class="mb-3">
+      <a href="{{ url_for('review_new', book_id=book.id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil-square me-1"></i>Написать рецензию
+      </a>
+    </div>
+  {% endif %}
+{% endif %}
+
+{% if book.reviews %}
+  {% for review in book.reviews %}
+  <div class="card mb-3 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div>
+        <i class="bi bi-person-circle me-1"></i>
+        <strong>{{ review.user.full_name }}</strong>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-warning text-dark">★ {{ review.rating }} – {{ review.rating_label }}</span>
+        <span class="text-muted small">{{ review.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      {{ review.text | md2html | safe }}
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-light text-center py-4">
+    <i class="bi bi-chat-right-dots display-5 d-block mb-2 text-muted"></i>
+    Одобренных рецензий пока нет. Будьте первым!
+  </div>
+{% endif %}
+
+
+<!-- ──────────────────── Delete modal ──────────────────── -->
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Удаление книги</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Вы уверены, что хотите удалить книгу <strong>«{{ book.title }}»</strong>?
+        <br><small class="text-danger">Все рецензии и обложка будут также удалены.</small>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="bi bi-x me-1"></i>Нет
+        </button>
+        <form action="{{ url_for('book_delete', book_id=book.id) }}" method="POST">
+          <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash me-1"></i>Да, удалить
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

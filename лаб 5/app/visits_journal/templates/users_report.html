@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Отчёт по пользователям{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <h1>Отчёт по пользователям</h1>
+  <p>Статистика посещений пользователей</p>
+</div>
+
+<div class="form-card">
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table view-table mb-0">
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Пользователь</th>
+            <th>Количество посещений</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in data %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>
+              {% if row[0] or row[1] %}
+                {{ row[0] or '' }} {{ row[1] or '' }} {{ row[2] or '' }}
+              {% else %}
+                <span style="color:var(--muted);">
+                  Неаутентифицированный пользователь
+                </span>
+              {% endif %}
+            </td>
+            <td>{{ row[3] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-3 d-flex gap-2">
+    <a href="{{ url_for('visits_journal.visits_index') }}"
+       class="btn btn-outline-secondary btn-sm">
+       ← Назад
+    </a>
+  </div>
+</div>
+
+{% endblock %}
